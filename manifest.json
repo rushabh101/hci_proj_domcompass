@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "DOMCompass",
+  "version": "1.0.0",
+  "description": "Find your way through a webpage with Gemini-assisted navigation.",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "scripting", "storage", "webNavigation"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "DOMCompass — find on this page" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'; connect-src https://generativelanguage.googleapis.com" }
+}

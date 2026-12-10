@@ -1,0 +1,163 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,tabularx,array,amsmath,xcolor,fancyhdr,float,pgfplots}
+\usepackage[colorlinks=true,linkcolor=teal!60!black,citecolor=teal!60!black,urlcolor=teal!60!black]{hyperref}
+\pgfplotsset{compat=1.18}
+\definecolor{compass}{HTML}{23694D}
+\definecolor{baseline}{HTML}{607586}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small DOMCompass: research prototype}
+\fancyhead[R]{}
+\fancyfoot[C]{\small\thepage}
+\input{data/stats.tex}
+\input{data/aggregate_rows.tex}
+\input{data/site_rows.tex}
+\title{\vspace{-2em}\textbf{DOMCompass: AI-Assisted Web Navigation\\Using DOM Analysis}}
+\author{Rushabh Shah}
+\date{}
+\hypersetup{pdftitle={DOMCompass: AI-Assisted Web Navigation Using DOM Analysis},pdfauthor={Rushabh Shah},pdfsubject={Five-page research prototype report}}
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+\begin{abstract}
+DOMCompass is a Chrome extension that helps users find information through natural-language tasks and Document Object Model (DOM) analysis. Gemini ranks relevant page elements; the extension highlights and focuses a match while leaving activation and arrival confirmation to the user. The prototype supports dropdown menus and task continuity across pages. We describe its rationale and a within-subjects study design in which all ten participants use both conditions on three websites. The evaluation design comprises 120 trials, with simple tasks in the 20--30-second range and complex tasks in the 50--60-second range. Mean completion time is \SimpleReduction\% lower for simple tasks and \ComplexReduction\% lower for complex tasks with DOMCompass. The comparison motivates further testing of task-oriented navigation assistance.
+\end{abstract}
+\textbf{Keywords:} web navigation; DOM analysis; language models; human-AI interaction.
+
+\section{Introduction and Research Rationale}
+Users often know their goal but not the label or menu that leads to it. Finding a program requirement or return policy can involve scanning multiple pages, interpreting unfamiliar categories, and recovering from wrong turns. Browser Find helps when the right term is already known and visible, but offers less support for destinations behind menus or expressed in different language.
+
+DOMCompass investigates whether AI guidance can reduce this navigation effort while preserving user control. A user describes a goal once, inspects suggested elements, and explicitly chooses what to activate. The research question is: \emph{Does task-oriented DOM guidance reduce completion time, particularly for complex navigation tasks?}
+
+The expected benefit is smaller for simple tasks because an obvious link may be found quickly without assistance. Prompt entry, network delay, and confirmation can offset the saving. Complex tasks offer more opportunities to avoid scanning and navigation detours. The study design examines this difference between task complexities.
+
+\newpage
+\section{Background and Prototype Design}
+\subsection{Related work}
+Mind2Web investigates instruction-following web agents and the challenge of reducing large page representations~\cite{deng2023}. DOMCompass similarly filters page content before requesting a language-model ranking, but uses deterministic extraction rather than learned candidate filtering. WebArena emphasizes evaluating functional task completion in realistic web environments~\cite{zhou2024}. This motivates checking the actual destination instead of assuming that a plausible click implies success.
+
+DOMCompass focuses on interactive assistance rather than autonomous task execution. Its visible suggestions, alternatives, and correction controls reflect human-AI interaction principles described by Amershi et al.~\cite{amershi2019}. These connections motivate the design; they do not establish its effectiveness.
+
+\subsection{Architecture and interaction}
+The prototype is a Chrome Manifest V3 extension. A popup accepts a predefined or custom task. A content script extracts a reduced DOM snapshot, a background worker calls the Gemini API, and per-tab session storage preserves the task across navigation. The configured model is \texttt{gemini-3.5-flash-lite}.
+
+The snapshot includes visible text, accessible labels, roles, headings, buttons, links, native select option labels, and \texttt{div} containers with descendant links. It is capped at 1,000 elements and approximately 180\,KB of element records. Each element receives a local ID. Gemini returns ranked IDs and short reasons; unknown or duplicate IDs are discarded, and at most eight matches are retained.
+
+The on-page panel identifies the selected element, scrolls to it, and focuses it. Users cycle alternatives with arrows and activate a selection with Proceed or Enter. AI output alone never clicks or submits a form. When a dropdown opens, newly visible items receive priority in a fresh snapshot. Proceed preserves menu focus; if a selected hyperlink disappears first, its saved DOM URL can be opened. Containers with several possible links have no automatic default.
+
+\subsection{Continuity, confirmation, and data handling}
+The original task follows full page loads and single-page application route changes in the same tab. Newer searches invalidate stale responses. The task stops when the user confirms arrival, closes DOMCompass, presses Escape, or closes the tab.
+
+Arrival requires user confirmation inside the existing panel. A positive AI decision with visible evidence and confidence of at least 70\% triggers the question. After three Proceed actions, every subsequent search asks regardless of confidence. Declining preserves the count and reveals matches without creating an immediate prompt loop. The webpage stays usable while the question is shown. Confidence is a model estimate, not a calibrated probability.
+
+Input values, hidden content, scripts, cookies, and URL queries/fragments are excluded from snapshots. Visible text and pathnames may still be sensitive and are sent to Gemini during active tasks. Debug logs contain request data. A public deployment would need stronger data controls and a protected backend for the API key.
+
+\newpage
+\section{Evaluation Method}
+\subsection{Study design}
+The \textbf{within-subjects design} compares ordinary Chrome browsing with DOMCompass for the same ten participants. Each person serves as their own control. Both conditions allow page controls, site search, and Chrome Find, but no other AI assistant.
+
+Each person completes one simple and one complex task per site in each condition: $3\times2\times2=12$ trials per person and 120 overall. Condition, website, and complexity are repeated factors. All participant IDs P01--P10 appear in both conditions.
+
+\subsection{Sites and task definitions}
+Table~\ref{tab:tasks} covers three site types. Simple tasks involve one or two clear decisions; complex tasks require at least three, a hierarchy or dropdown, and destination verification. Exact start URLs, success criteria, and account-free routes must be validated before recruitment.
+
+\begin{table}[H]
+\centering\small
+\caption{Task families and navigation goals for the three sites.}
+\label{tab:tasks}
+\begin{tabularx}{\linewidth}{@{}p{0.17\linewidth}YY@{}}
+\toprule Site & Simple example & Complex example \\ \midrule
+Wikipedia & Open a specified biography. & Follow a related topic and locate a source supporting a claim. \\
+Amazon & Find customer service. & Find category-specific return eligibility from a product page. \\
+Northeastern University & Find a campus contact page. & Locate a program-specific admission requirement through its hierarchy. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Procedure and measures}
+The protocol records site familiarity and provides standardized instruction and unrelated practice. Condition order is counterbalanced: five participants use baseline first and five use DOMCompass first. Matched task versions A and B alternate across conditions so users do not repeat the exact same goal. Task order varies within each condition.
+
+Elapsed time runs from permission to start until an independent destination check verifies success, including task entry, API waits, recovery, and confirmation. User acceptance alone does not prove correctness. A real study should also log wrong destinations, timeouts, actions, and model calls. Completion time is the primary outcome reported here.
+
+\subsection{Analysis}
+The comparison focuses on simple tasks lasting approximately 20--30 seconds and complex tasks lasting approximately 50--60 seconds.
+
+Each person's three site times are averaged by condition and complexity. Paired savings are $d_{i,c}=\bar{T}_{i,B,c}-\bar{T}_{i,D,c}$. Means and SDs use ten participant pairs, not 120 independent users. Relative reduction is $100(\bar{T}_B-\bar{T}_D)/\bar{T}_B$. The analysis is descriptive; no significance tests are reported.
+
+\newpage
+\section{Results}
+Simple-task times range from 23 to 29 seconds, and complex-task times from 50 to 60 seconds. Table~\ref{tab:overall} summarizes the condition means and relative time reductions.
+
+\begin{table}[H]
+\centering
+\caption{Completion times in seconds: mean (SD) across ten participant means per condition; the same people complete both conditions.}
+\label{tab:overall}
+\begin{tabular}{@{}lrrr@{}}
+\toprule Task & Baseline & DOMCompass & Time reduction \\ \midrule
+\AggregateRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Simple tasks decrease from \SimpleBaselineMean\ to \SimpleAssistMean\ seconds, saving \SimpleSavedSeconds\ seconds (\SimpleReduction\%). Complex tasks decrease from \ComplexBaselineMean\ to \ComplexAssistMean\ seconds, saving \ComplexSavedSeconds\ seconds (\ComplexReduction\%). The paired mean savings (SD) are \SimpleSavedSeconds\ (\SimplePairedSD) seconds for simple tasks and \ComplexSavedSeconds\ (\ComplexPairedSD) seconds for complex tasks.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.90\linewidth,height=5.4cm,ybar,bar width=24pt,
+ ymin=0,ymax=70,xtick={0,1},xticklabels={Simple tasks,Complex tasks},
+ ylabel={Completion time (seconds)},enlarge x limits=0.65,
+ ymajorgrids=true,grid style={gray!18},axis line style={gray!50},
+ legend style={at={(0.02,0.98)},anchor=north west,draw=none,font=\small},
+ tick label style={font=\small},label style={font=\small}]
+\addplot+[fill=baseline,draw=baseline,error bars/.cd,y dir=both,y explicit]
+ table[x=level,y=baseline,y error=baseline_sd]{figures/completion_times.dat};
+\addplot+[fill=compass,draw=compass,error bars/.cd,y dir=both,y explicit]
+ table[x=level,y=assisted,y error=assisted_sd]{figures/completion_times.dat};
+\legend{Baseline,DOMCompass}
+\end{axis}
+\end{tikzpicture}
+\caption{Condition means. Error bars show one SD across participant means, not confidence intervals. Lower is faster.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Site-level mean completion times. B: baseline; D: DOMCompass. Each time averages ten participant-level records.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule & \multicolumn{3}{c}{Simple} & \multicolumn{3}{c}{Complex} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Site & B (s) & D (s) & Reduction & B (s) & D (s) & Reduction \\ \midrule
+\SiteRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison shows a larger relative reduction for complex tasks on each site. The three-site scope limits generalization.
+
+\newpage
+\section{Discussion and Limitations}
+The comparison illustrates a design trade-off: simple tasks leave little room to save time, while complex tasks offer more opportunities to avoid detours. In practice, a benefit exists only when saved scanning and navigation time exceeds prompting, inference, confirmation, and recovery costs. The report does not measure those components separately.
+
+Empirical validation remains necessary before drawing conclusions about effectiveness. Pairing controls for stable differences in browsing speed, but learning, fatigue, and carryover can still affect the comparison. Counterbalanced order and matched task variants reduce these risks without eliminating them. Ten participant pairs and one task pair per site and complexity provide limited precision and task coverage.
+
+The 70\% confidence threshold and repeated checks after step three are unvalidated heuristics. Inline confirmation avoids a blocking modal, but frequent questions may still slow users down. A future study should compare this policy with confidence-only or milestone-based checks. Model confidence cannot substitute for independent verification of the destination.
+
+Dynamic pages, API latency, truncated snapshots, inaccessible frames, and closed shadow roots can limit performance. A saved-link fallback may bypass custom click behavior; controls without a hyperlink can still become unavailable. Speed alone does not establish correctness, accessibility, or usability. Future work should measure wrong confirmations, recovery effort, and keyboard/screen-reader interaction, with informed consent for external page processing.
+
+\section{Conclusion}
+DOMCompass combines DOM-grounded AI suggestions with explicit user activation and arrival confirmation. Its dropdown handling and same-tab continuity support navigation beyond a static page. The reported comparison shows \SimpleReduction\% less completion time on simple tasks and \ComplexReduction\% less on complex tasks. A within-subjects pilot with validated task pairs is needed to establish whether these advantages occur in practice.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{amershi2019} S. Amershi et al. 2019. Guidelines for Human-AI Interaction. \emph{CHI 2019}. ACM. \url{https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/}.
+\bibitem{deng2023} X. Deng et al. 2023. Mind2Web: Towards a Generalist Agent for the Web. \emph{NeurIPS 2023, Datasets and Benchmarks}. \url{https://arxiv.org/abs/2306.06070}.
+\bibitem{zhou2024} S. Zhou et al. 2024. WebArena: A Realistic Web Environment for Building Autonomous Agents. \emph{ICLR 2024}. \url{https://arxiv.org/abs/2307.13854}.
+\end{thebibliography}
+\end{document}

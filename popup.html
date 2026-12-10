@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DOMCompass</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <header><span class="mark" aria-hidden="true">✥</span><div><h1>DOMCompass</h1><p>A little direction. Less searching.</p></div><span class="badge">GEMINI</span></header>
+  <main>
+    <div class="eyebrow">YOUR NEXT DESTINATION</div>
+    <h2>What are you looking for?</h2>
+    <p class="intro">Describe a task. We’ll point you to the right part of this page.</p>
+    <div class="presets" aria-label="Predefined tasks">
+      <button type="button" data-task="Find the search field on this page">Search field</button>
+      <button type="button" data-task="Find contact information or a way to contact support">Contact & support</button>
+      <button type="button" data-task="Find pricing, plans, or subscription information">Pricing & plans</button>
+      <button type="button" data-task="Find the main article or primary information on this page">Main content</button>
+    </div>
+    <form id="task-form"><label for="task">Your task</label><textarea id="task" maxlength="500" rows="3" placeholder="e.g. Find the return policy" required></textarea><button class="primary" id="find" type="submit">Find on this page <span aria-hidden="true">↗</span></button></form>
+    <p id="status" role="status" aria-live="polite">Ready when you are.</p>
+    <div class="how"><span>01 <b>Describe</b></span><span>02 <b>Explore matches</b></span><span>03 <b>Press Enter</b></span></div>
+    <p class="privacy">Your task follows this tab until you confirm arrival or close DOMCompass. Page text and structure are sent to Gemini after navigation and menu opening. Form values and hidden content are excluded.</p>
+  </main><footer><span class="dot"></span> AI-assisted web navigation <span>v1.0</span></footer>
+  <script src="popup.js" type="module"></script>
+</body></html>
